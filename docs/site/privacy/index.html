@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ElmScanner Privacy Policy</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1d1d1f;--muted:#6e6e73;--link:#0066cc}
+@media(prefers-color-scheme:dark){:root{--bg:#1c1c1e;--fg:#f5f5f7;--muted:#98989d;--link:#4da3ff}}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+main{max-width:680px;margin:0 auto;padding:48px 20px}
+h1{font-size:2rem;margin:0 0 .25em}h2{font-size:1.25rem;margin:1.8em 0 .4em}h3{font-size:1.05rem;margin:1.4em 0 .2em}
+p,li{margin:.5em 0}.muted{color:var(--muted);font-size:.9rem}a{color:var(--link)}
+nav{margin-top:2.5em;font-size:.9rem}
+</style>
+</head><body><main>
+<h1>ElmScanner Privacy Policy</h1>
+<p class="muted"><strong>Effective date:</strong> 16 November 2026</p>
+<p>ElmScanner scans the ISBN barcode on a book, looks up its details, and lets you export a list of books. It has no accounts, no ads, no analytics and no tracking. This page explains what the app does with your information.</p>
+<h2>What stays on your device</h2>
+<ul>
+<li><strong>The camera.</strong> ElmScanner uses the camera to read barcodes, and to notice when someone smiles at it so it can say "Hello!" over the preview. Camera images are processed on your device. They are never saved and never sent anywhere, and nothing about a face is kept.</li>
+<li><strong>Your scanned list (iPhone).</strong> The iPhone app saves the books you have scanned but not yet exported, so a crash or force-quit doesn't lose them. They are stored only on your iPhone, in the app's private storage, and removed from the saved list once you export them or tap Clear.</li>
+<li><strong>Book details already looked up.</strong> So that scanning the same book again needs no internet connection, the app remembers the details Open Library, the National Diet Library, the Deutsche Nationalbibliothek, the Bibliothèque nationale de France or the Biblioteca Nacional de España returned (title, authors, publisher, year) for up to 6 months, or 2 weeks for books it could not find. They are stored only on your device, in the app's private storage, and are never sent anywhere. Deleting the app removes them.</li>
+<li><strong>Your email address.</strong> The first time you use the app, it asks for your email address (you can change it later: Settings on the Mac, About on the iPhone). It is stored only on your device. See "What is sent over the internet" for why it is asked for.</li>
+<li><strong>Your rank count (iPhone and Mac).</strong> To count how many different books you have scanned, the app keeps a hidden log. For each book it stores only a one-way hash (a scrambled code) of the ISBN, never the ISBN, title or author. The hash can't be turned back into a title, and it is used only to avoid counting the same book twice.</li>
+<li><strong>Nothing else is synced.</strong> Deleting the app deletes the data above that is stored on your device.</li>
+</ul>
+<h2>What is sent over the internet</h2>
+<ul>
+<li><strong>Book lookups.</strong> To fill in a book's title, author, publisher and other details, ElmScanner sends the book's ISBN to <strong>Open Library</strong> (openlibrary.org, run by the Internet Archive). Open Library asks every app to identify itself and the person using it, so each lookup also carries <strong>the email address you entered</strong> (in the request's User-Agent header, next to the app's own contact address). Like any web request, it reveals your device's IP address to them too. The email address is used by Open Library to tell its users apart and to contact them about problems with their requests; it is not sent to anyone else, and ElmScanner's author never receives it. How Open Library handles requests is described in their own privacy policy.</li>
+<li><strong>Japanese books.</strong> If a book's ISBN starts with 978-4 (published in Japan), or Open Library doesn't know a book, ElmScanner also asks the <strong>National Diet Library</strong> (NDL Search, ndlsearch.ndl.go.jp) for its details. NDL receives only the book's ISBN, plus your device's IP address like any web request. <strong>Your email address is not sent to NDL.</strong> How NDL handles requests is described on its own website.</li>
+<li><strong>German books.</strong> If a book's ISBN starts with 978-3 (published in a German-language area), ElmScanner first asks the <strong>Deutsche Nationalbibliothek</strong> (German National Library, services.dnb.de) for its details, and asks Open Library if it doesn't know the book. The DNB receives only the book's ISBN, plus your device's IP address like any web request. <strong>Your email address is not sent to the DNB.</strong> How the DNB handles requests is described on its own website.</li>
+<li><strong>French books.</strong> If a book's ISBN starts with 978-2 or 979-10 (published in a French-language area), ElmScanner first asks the <strong>Bibliothèque nationale de France</strong> (catalogue.bnf.fr) for its details, and asks Open Library if it doesn't know the book. The BnF receives only the book's ISBN, plus your device's IP address like any web request. <strong>Your email address is not sent to the BnF.</strong> How the BnF handles requests is described on its own website.</li>
+<li><strong>Spanish books.</strong> If a book's ISBN starts with 978-84 (published in Spain), ElmScanner first asks the <strong>Biblioteca Nacional de España</strong> (catalogo.bne.es) for its details, and asks Open Library if it doesn't know the book. The BNE receives only the book's ISBN, plus your device's IP address like any web request. <strong>Your email address is not sent to the BNE.</strong> How the BNE handles requests is described on its own website.</li>
+<li><strong>Nothing else.</strong> The app makes no other network connections.</li>
+</ul>
+<h2>Tips</h2>
+<p>ElmScanner is free, and nothing in it depends on payment. If you choose to leave an optional tip, the purchase is made through Apple's in-app purchase system. Apple handles your payment details and Apple ID; ElmScanner and its author receive no personal information from a tip. The app doesn't record whether you made one; each time it starts it asks Apple whether your Apple ID has already left the tip, only so it can say thank you instead of offering it again, and nothing about the answer is stored or sent anywhere.</p>
+<p>The Mac version downloaded from GitHub has no in-app purchase. Its tip section just shows a PayPal address to send to. The app never contacts PayPal and doesn't record whether you tipped; if you send a tip, PayPal's own privacy policy applies.</p>
+<h2>Exporting</h2>
+<p>When you export, the file goes only where you send it: to a location you pick in the Files app or a Mac save dialog, or to an email you send with the Mail app. ElmScanner never uploads your exported file itself.</p>
+<h2>Children</h2>
+<p>ElmScanner doesn't collect personal information from anyone, including children.</p>
+<h2>Changes</h2>
+<p>If this policy changes, the new version will be posted at this address with a new effective date.</p>
+<h2>Contact</h2>
+<p>Grant Jun Otsuki · <a href="mailto:elmscanner@gjotsuki.net">elmscanner@gjotsuki.net</a></p>
+<nav><a href="/elmscanner/support/">Support</a></nav>
+</main></body></html>
