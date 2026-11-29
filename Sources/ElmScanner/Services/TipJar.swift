@@ -50,7 +50,7 @@ final class TipJar {
         state = .loading
         do {
             product = try await Product.products(for: [productID]).first
-            if let product, case .verified = await product.currentEntitlement {
+            if let product, await Self.hasTipped(product) {
                 state = .thanked     // this Apple ID has already left the tip
             } else {
                 state = product == nil ? .unavailable : .ready
@@ -58,6 +58,17 @@ final class TipJar {
         } catch {
             state = .unavailable
         }
+    }
+
+    /// Whether this Apple ID owns the tip: the current entitlement, or failing that the latest
+    /// transaction for it if it is verified and not refunded (the entitlement can come back empty
+    /// right after a purchase, as it does in Xcode's local test store).
+    private static func hasTipped(_ product: Product) async -> Bool {
+        if case .verified = await product.currentEntitlement { return true }
+        if case .verified(let transaction)? = await Transaction.latest(for: product.id) {
+            return transaction.revocationDate == nil
+        }
+        return false
     }
 
     /// `purchase` is SwiftUI's `PurchaseAction`, which shows the confirmation over the right window.
