@@ -289,4 +289,20 @@ final class ElmScannerTests: XCTestCase {
         XCTAssertTrue(reason("9788804668282")?.contains("Italian-language area") == true)
         XCTAssertEqual(reason("9780441172719"), "No match found")
     }
+    @MainActor
+    func testLookupResultDoesNotOverwriteDetailsTypedInMeanwhile() async throws {
+        struct Slow: BookLookupService {
+            func lookup(isbn: String) async throws -> BookMetadata? {
+                try await Task.sleep(for: .milliseconds(200))
+                return nil
+            }
+        }
+        let session = ScanSession(lookup: Slow())
+        session.add("9780441172719")
+        let id = try XCTUnwrap(session.books.first?.id)
+        let typed = BookMetadata(title: "Dune", authors: [], isbn: "9780441172719", tags: [])
+        session.update(id, with: typed)
+        try await Task.sleep(for: .milliseconds(500))
+        XCTAssertEqual(session.books.first?.metadata, typed)
+    }
 }
