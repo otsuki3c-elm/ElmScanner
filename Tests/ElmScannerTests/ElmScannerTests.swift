@@ -164,19 +164,49 @@ final class ElmScannerTests: XCTestCase {
         XCTAssertEqual(AchievementTracker(logURL: url, ranks: ranks).count, 2)
     }
 
+    private struct FoundEverything: BookLookupService {
+        func lookup(isbn: String) async throws -> BookMetadata? {
+            BookMetadata(title: "Found", authors: [], isbn: isbn, tags: [])
+        }
+    }
+
+    private struct FoundNothing: BookLookupService {
+        func lookup(isbn: String) async throws -> BookMetadata? { nil }
+    }
+
     @MainActor
-    func testRemovingABookDoesNotLowerOrRepeatTheCount() {
+    func testRemovingABookDoesNotLowerOrRepeatTheCount() async throws {
         let url = tempURL()
         defer { try? FileManager.default.removeItem(at: url) }
         let tracker = AchievementTracker(logURL: url, ranks: [])
-        let session = ScanSession(achievements: tracker)
+        let session = ScanSession(achievements: tracker, lookup: FoundEverything())
         session.add("9780441172719")
+        try await Task.sleep(for: .milliseconds(200))
         XCTAssertEqual(tracker.count, 1)
         session.removeAll()
         XCTAssertEqual(tracker.count, 1)
         session.add("9780441172719")
+        try await Task.sleep(for: .milliseconds(200))
         XCTAssertEqual(tracker.count, 1)
         XCTAssertEqual(session.add("0441172717"), .duplicate(session.books[0].id))
+    }
+
+    @MainActor
+    func testRankIsAwardedOnlyWhenTheBookIsFound() async throws {
+        let ranks = [Rank(books: 1, title: "One", message: "m")]
+        let missing = AchievementTracker(logURL: nil, ranks: ranks)
+        let notFound = ScanSession(achievements: missing, lookup: FoundNothing())
+        notFound.add("9780441172719")
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(missing.count, 0)
+        XCTAssertNil(missing.pending)
+
+        let tracker = AchievementTracker(logURL: nil, ranks: ranks)
+        let session = ScanSession(achievements: tracker, lookup: FoundEverything())
+        session.add("9780441172719")
+        XCTAssertNil(tracker.pending, "nothing yet: the book hasn't been found")
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(tracker.pending?.rank.title, "One")
     }
 
     @MainActor
@@ -304,5 +334,30 @@ final class ElmScannerTests: XCTestCase {
         session.update(id, with: typed)
         try await Task.sleep(for: .milliseconds(500))
         XCTAssertEqual(session.books.first?.metadata, typed)
+    }
+    // MARK: Open in ElmLibrary
+
+    func testHandoffLinkCarriesTheBooksForElmLibrary() throws {
+        let book = BookMetadata(title: "Dune", authors: [AuthorName(givenName: "Frank", familyName: "Herbert")],
+                                publisher: "Ace", publicationYear: 1990, isbn: "9780441172719", tags: ["SF"], note: "n")
+        let link = try XCTUnwrap(ElmLibraryHandoff.link(for: [book]))
+        XCTAssertEqual(link.scheme, "elmlibrary")
+        XCTAssertEqual(link.host, "add-scanned")
+        let value = try XCTUnwrap(URLComponents(url: link, resolvingAgainstBaseURL: false)?.queryItems?.first?.value)
+        var base64 = value.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        base64 += String(repeating: "=", count: (4 - base64.count % 4) % 4)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: try XCTUnwrap(Data(base64Encoded: base64))) as? [String: Any])
+        XCTAssertEqual(json["version"] as? Int, 1)
+        let books = try XCTUnwrap(json["books"] as? [[String: Any]])
+        XCTAssertEqual(books.first?["title"] as? String, "Dune")
+        XCTAssertEqual(books.first?["isbn"] as? String, "9780441172719")
+        XCTAssertEqual(books.first?["note"] as? String, "n")
+        XCTAssertNil(ElmLibraryHandoff.link(for: []))
+    }
+
+    func testHandoffLinkRefusesAListTooLongForOneLink() {
+        let book = BookMetadata(title: String(repeating: "A long title ", count: 20), authors: [], isbn: "9780441172719", tags: [])
+        XCTAssertNotNil(ElmLibraryHandoff.link(for: Array(repeating: book, count: 50)))
+        XCTAssertNil(ElmLibraryHandoff.link(for: Array(repeating: book, count: 2_000)))
     }
 }

@@ -81,6 +81,12 @@ targets:
       - path: Sources/ElmScannerPhone
       - path: Resources/Phone
       - path: Resources/Shared
+    # Lets the app ask whether ElmLibrary is installed (Export ▸ Open in ElmLibrary).
+    info:
+      path: ElmScannerPhone-Info.plist
+      properties:
+        LSApplicationQueriesSchemes:
+          - elmlibrary
     # No iCloud entitlement for now (see the Mac template above).
     settings:
       base:

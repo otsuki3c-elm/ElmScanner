@@ -1,6 +1,70 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Open in ElmLibrary": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElmLibraryで開く"
+          }
+        }
+      }
+    },
+    "Couldn't open ElmLibrary.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElmLibraryを開けませんでした。"
+          }
+        }
+      }
+    },
+    "Too many books to hand over to ElmLibrary at once. Select fewer, or export a file.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一度にElmLibraryへ渡すには本が多すぎます。選択する冊数を減らすか、ファイルに書き出してください。"
+          }
+        }
+      }
+    },
+    "Sent %lld books to ElmLibrary.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Sent %lld book to ElmLibrary."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Sent %lld books to ElmLibrary."
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld冊をElmLibraryに送りました。"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%@ is missing": {
       "localizations": {
         "ja": {

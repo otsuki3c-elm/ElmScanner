@@ -51,6 +51,10 @@ struct PhoneReviewView: View {
             ToolbarItem(placement: .confirmationAction) {
                 // Two stages: where to send the file, then which format.
                 Menu("Export") {
+                    if ElmLibraryHandoff.isInstalled {
+                        Button("Open in ElmLibrary", systemImage: "books.vertical") { openInLibrary() }
+                        Divider()
+                    }
                     Menu("Files App", systemImage: "folder") {
                         // Excel and CSV take one more tap: a new file, or add to one made earlier.
                         formatButtons({ export($0) }, addTo: { addFormat = $0; addingToFile = true })
@@ -152,6 +156,17 @@ struct PhoneReviewView: View {
             ForEach(ExportService.Format.more) { format in
                 Button(format.title) { action(format) }
             }
+        }
+    }
+
+    /// Hands the books to ElmLibrary, which adds them itself. They stay in the list until Done, so
+    /// nothing is lost if ElmLibrary couldn't take them (it is Basic).
+    private func openInLibrary() {
+        let books = session.foundBooks
+        Task {
+            let result = await ElmLibraryHandoff.open(books)
+            message = result.message
+            if result.succeeded { exported = true }
         }
     }
 

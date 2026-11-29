@@ -51,6 +51,10 @@ struct ReviewView: View {
                         .keyboardShortcut(.defaultAction)
                 }
                 Menu(selection.isEmpty ? LocalizedStringKey("Export") : LocalizedStringKey("Export Selected")) {
+                    if ElmLibraryHandoff.isInstalled {
+                        Button("Open in ElmLibrary") { openInLibrary() }
+                        Divider()
+                    }
                     ForEach(ExportService.Format.common) { format in
                         if format == .xlsx || format == .csv {
                             // One more choice: a new file, or add to one made earlier.
@@ -151,6 +155,16 @@ struct ReviewView: View {
     private func finish() {
         session.removeAll()
         onBack()
+    }
+
+    /// Hands the books to ElmLibrary. It adds them itself, so there is no question about clearing
+    /// them here: if ElmLibrary couldn't take them (it is Basic), they are still in this list.
+    private func openInLibrary() {
+        let set = exportSet()
+        Task {
+            let result = await ElmLibraryHandoff.open(set.books)
+            record(result, exportedIDs: set.ids, partial: false)
+        }
     }
 
     private func addToFile(_ format: ExportService.Format) {
