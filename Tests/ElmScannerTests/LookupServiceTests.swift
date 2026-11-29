@@ -310,6 +310,7 @@ final class LookupServiceTests: XCTestCase {
             XCTFail("expected an error")
         } catch let error as BookLookup.LookupError {
             guard case .network = error else { return XCTFail("wrong error \(error)") }
+            XCTAssertEqual(error.errorDescription, "Couldn't reach data source (Open Library)")
         }
         // Open Library is back and knows the book: nothing wrong was remembered.
         stub(ol: (200, duneJSON))

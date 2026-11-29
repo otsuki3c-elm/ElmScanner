@@ -515,12 +515,12 @@
         }
       }
     },
-    "Couldn't reach Open Library (%@)": {
+    "Couldn't reach data source (%@)": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open Libraryに接続できませんでした（%@）"
+            "value": "データソースに接続できませんでした（%@）"
           }
         }
       }

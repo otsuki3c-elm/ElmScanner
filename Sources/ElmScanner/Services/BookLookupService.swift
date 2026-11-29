@@ -144,16 +144,17 @@ actor OpenLibraryBookLookupService: BookLookupService {
                 switch source {
                 case .openLibrary: found = try await fetchOpenLibrary(isbn13, contact: contact)
                 case .ndl: found = try await fetchNDL(isbn13)
-                case .dnb: found = try await fetchNationalLibrary(DNB.url(isbn13: isbn13), limiter: dnbLimiter) { DNB.parse($0, isbn13: isbn13) }
+                case .dnb: found = try await fetchNationalLibrary(DNB.url(isbn13: isbn13), limiter: dnbLimiter, source: "Deutsche Nationalbibliothek") { DNB.parse($0, isbn13: isbn13) }
                 case .bnf:
                     // The BnF's open licence asks for its name and the date the record was taken.
-                    found = try await fetchNationalLibrary(BnF.url(isbn13: isbn13), limiter: bnfLimiter) { BnF.parse($0, isbn13: isbn13) }
+                    found = try await fetchNationalLibrary(BnF.url(isbn13: isbn13), limiter: bnfLimiter, source: "Bibliothèque nationale de France") { BnF.parse($0, isbn13: isbn13) }
                         .map { var book = $0; book.note = BnF.attribution(on: now()); return book }
-                case .bne: found = try await fetchNationalLibrary(BNE.url(isbn13: isbn13), limiter: bneLimiter) { BNE.parse($0, isbn13: isbn13) }
+                case .bne: found = try await fetchNationalLibrary(BNE.url(isbn13: isbn13), limiter: bneLimiter, source: "Biblioteca Nacional de España") { BNE.parse($0, isbn13: isbn13) }
                 }
                 if let found { return (found, source.rawValue) }
             } catch let error as BookLookup.LookupError {
-                failure = error
+                // The first catalogue that failed is the one named (the one asked first).
+                failure = failure ?? error
             }
         }
         if let failure { throw failure }
@@ -171,7 +172,7 @@ actor OpenLibraryBookLookupService: BookLookupService {
         request.setValue(BookLookup.userAgent(contact: contact), forHTTPHeaderField: "User-Agent")
         try await limiter.waitForTurn()
         // Includes 429 and 5xx.
-        return BookLookup.parse(try await send(request), isbn: isbn13)
+        return BookLookup.parse(try await send(request, source: "Open Library"), isbn: isbn13)
     }
 
     private func fetchNDL(_ isbn13: String) async throws -> BookMetadata? {
@@ -181,8 +182,8 @@ actor OpenLibraryBookLookupService: BookLookupService {
         while true {
             try await ndlLimiter.waitForTurn()
             do {
-                return NDL.parse(try await send(request), isbn13: isbn13)
-            } catch BookLookup.LookupError.network(let detail) where detail == "HTTP 429" && attempt < 2 {
+                return NDL.parse(try await send(request, source: "National Diet Library"), isbn13: isbn13)
+            } catch BookLookup.LookupError.network(_, let detail) where detail == "HTTP 429" && attempt < 2 {
                 // NDL limits simultaneous requests and answers "too many": wait, then ask again.
                 attempt += 1
                 try await Task.sleep(for: .seconds(retryDelay * Double(attempt)))
@@ -191,19 +192,19 @@ actor OpenLibraryBookLookupService: BookLookupService {
     }
 
     /// One request to a national library that needs no contact address: the app's own User-Agent only.
-    private func fetchNationalLibrary(_ url: URL, limiter: RateLimiter,
+    private func fetchNationalLibrary(_ url: URL, limiter: RateLimiter, source: String,
                                       parse: (Data) -> BookMetadata?) async throws -> BookMetadata? {
         var request = URLRequest(url: url, timeoutInterval: 10)
         request.setValue(BookLookup.plainUserAgent, forHTTPHeaderField: "User-Agent")
         try await limiter.waitForTurn()
-        return parse(try await send(request))
+        return parse(try await send(request, source: source))
     }
 
-    private func send(_ request: URLRequest) async throws -> Data {
+    private func send(_ request: URLRequest, source: String) async throws -> Data {
         do {
             let (data, response) = try await session.data(for: request)
             if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
-                throw BookLookup.LookupError.network("HTTP \(http.statusCode)")
+                throw BookLookup.LookupError.network(source: source, detail: "HTTP \(http.statusCode)")
             }
             return data
         } catch let error as BookLookup.LookupError {
@@ -211,7 +212,7 @@ actor OpenLibraryBookLookupService: BookLookupService {
         } catch is CancellationError {
             throw CancellationError()
         } catch {
-            throw BookLookup.LookupError.network(error.localizedDescription)
+            throw BookLookup.LookupError.network(source: source, detail: error.localizedDescription)
         }
     }
 }

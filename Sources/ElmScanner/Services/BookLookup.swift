@@ -6,7 +6,8 @@ enum BookLookup {
     enum LookupError: LocalizedError {
         case invalidISBN
         case notFound
-        case network(String)
+        /// A catalogue couldn't be reached: its name, and what went wrong (an HTTP status or the system's message).
+        case network(source: String, detail: String)
         /// No email address entered yet; nothing is sent until there is one.
         case contactMissing
 
@@ -14,7 +15,7 @@ enum BookLookup {
             switch self {
             case .invalidISBN: return String(localized: "Not a valid ISBN")
             case .notFound: return String(localized: "No match found")
-            case .network(let detail): return String(localized: "Couldn't reach Open Library (\(detail))")
+            case .network(let source, _): return String(localized: "Couldn't reach data source (\(source))")
             case .contactMissing: return String(localized: "Enter your email address to look up books")
             }
         }
