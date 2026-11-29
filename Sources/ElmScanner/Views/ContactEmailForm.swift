@@ -24,6 +24,7 @@ struct ContactEmailForm: View {
                     .frame(maxWidth: .infinity)
                     .padding(.bottom, 4)
                 Text("Welcome to ElmScanner").font(.largeTitle.bold())
+                    .fixedSize(horizontal: false, vertical: true)
                 Text("ElmScanner lets you quickly add books to Zotero and other reference management software by scanning bar codes.")
             }
             Text(mode == .firstUse ? LocalizedStringKey("Before you start") : LocalizedStringKey("Your email address")).font(.title2.bold())
@@ -93,8 +94,14 @@ extension View {
     /// Covers this view with the email prompt until the user has entered an address.
     func requiresContactEmail(_ contact: ContactEmail = .shared) -> some View {
         sheet(isPresented: Binding(get: { !contact.isSet }, set: { _ in })) {
+            #if os(iOS)
+            // Scrolls, so nothing is cut off on a short or narrow screen, a large text size, or a folded phone.
+            ScrollView { ContactEmailForm(contact: contact, mode: .firstUse) }
+                .interactiveDismissDisabled()
+            #else
             ContactEmailForm(contact: contact, mode: .firstUse)
                 .interactiveDismissDisabled()
+            #endif
         }
     }
 }
