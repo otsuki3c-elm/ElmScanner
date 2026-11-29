@@ -1,7 +1,8 @@
 import Foundation
 import Observation
 
-/// The list of scanned books: each new ISBN is added once and looked up.
+/// The list of scanned books: each new ISBN is added once and looked up. A book is counted for
+/// achievements when its lookup finds it.
 ///
 /// Given a `storeURL`, the books not yet exported are saved there after every
 /// change and reloaded at the next launch, so a crash or force-quit loses nothing.
@@ -39,8 +40,8 @@ final class ScanSession {
         // Assigned here, so the didSet doesn't rewrite the file mid-load.
         books = ScanStore.load(from: storeURL)
         for book in books where book.metadata == nil { lookUp(book.isbn) }
-        // Books restored from before achievements existed still count.
-        achievements?.record(all: books.map(\.isbn))
+        // Books restored from before achievements existed still count, once found.
+        achievements?.record(all: books.filter { $0.metadata != nil }.map(\.isbn))
     }
 
     /// What `add` did with an ISBN.
@@ -64,7 +65,6 @@ final class ScanSession {
         // The same book as ISBN-10 or ISBN-13 is still the same book.
         let key = ISBN.canonical13(isbn) ?? isbn
         if let existing = books.first(where: { (ISBN.canonical13($0.isbn) ?? $0.isbn) == key }) { return .duplicate(existing.id) }
-        achievements?.record(isbn)
         books.append(ScannedBook(isbn: isbn))
         lastAdded = isbn
         lookUp(isbn, announce: true)
@@ -138,7 +138,11 @@ final class ScanSession {
             // user filled in by hand in the meantime keeps their entry.
             if let index = books.firstIndex(where: { $0.isbn == isbn }), case .looking = books[index].state {
                 books[index].state = state
-                if case .found(let metadata) = state { library?.send(metadata) }
+                if case .found(let metadata) = state {
+                    // A book counts toward a rank (and its confetti) only once it has been found.
+                    achievements?.record(isbn)
+                    library?.send(metadata)
+                }
             }
         }
     }
