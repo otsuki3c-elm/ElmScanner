@@ -87,6 +87,9 @@ targets:
       properties:
         LSApplicationQueriesSchemes:
           - elmlibrary
+        # Without these XcodeGen writes 1.0 (1) into the file, which wins over the settings above.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
     # No iCloud entitlement for now (see the Mac template above).
     settings:
       base:

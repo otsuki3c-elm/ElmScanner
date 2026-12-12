@@ -57,8 +57,14 @@ extension ExportService {
             if let note = book.note { lines.append("N1  - \(note)") }
             lines += book.tags.map { "KW  - \($0)" }
             lines.append("ER  - ")
-            return lines.joined(separator: "\r\n")
+            return lines.map(oneLine).joined(separator: "\r\n")
         }.joined(separator: "\r\n\r\n") + "\r\n"
+    }
+
+    /// These formats are one field per line, so a line break inside a value (a note, a long
+    /// title) would start a broken field. Breaks become spaces.
+    private static func oneLine(_ text: String) -> String {
+        text.split(whereSeparator: \.isNewline).joined(separator: " ")
     }
 
     // MARK: Refer/BibIX
@@ -75,7 +81,7 @@ extension ExportService {
             if let url = book.url { lines.append("%U \(url)") }
             if let note = book.note { lines.append("%Z \(note)") }
             lines += book.tags.map { "%K \($0)" }
-            return lines.joined(separator: "\n")
+            return lines.map(oneLine).joined(separator: "\n")
         }.joined(separator: "\n\n") + "\n"
     }
 
@@ -93,7 +99,7 @@ extension ExportService {
             if let url = book.url { lines.append("UL \(url)") }
             if let note = book.note { lines.append("NO \(note)") }
             lines += book.tags.map { "K1 \($0)" }
-            return lines.joined(separator: "\n")
+            return lines.map(oneLine).joined(separator: "\n")
         }.joined(separator: "\n\n") + "\n"
     }
 
@@ -112,7 +118,7 @@ extension ExportService {
             if let pages = book.numberOfPages { lines.append("PG \(pages)") }
             lines.append("BN \(book.isbn)")
             lines.append("ER")
-            return lines.joined(separator: "\n")
+            return lines.map(oneLine).joined(separator: "\n")
         }
         return (["FN Clarivate Analytics Web of Science", "VR 1.0"] + [records.joined(separator: "\n\n")] + ["", "EF"])
             .joined(separator: "\n") + "\n"

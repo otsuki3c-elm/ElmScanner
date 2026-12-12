@@ -243,9 +243,11 @@ enum XLSX {
         return AppendResult(data: ZipFile.write(entries), added: fresh.count, skipped: skipped)
     }
 
-    /// An ISBN as digits (and a final X) only, so "978-0-441-17271-9" matches "9780441172719".
+    /// An ISBN in one form for matching: its ISBN-13 when it is a valid ISBN, so
+    /// "978-0-441-17271-9", "9780441172719" and the ISBN-10 "0441172717" all match.
+    /// Anything else is reduced to its digits (and a final X).
     static func normalized(_ text: String) -> String {
-        String(text.uppercased().filter { $0.isASCII && ($0.isNumber || $0 == "X") })
+        ISBN.canonical13(text) ?? String(text.uppercased().filter { $0.isASCII && ($0.isNumber || $0 == "X") })
     }
 
     // MARK: Reading the XML parts
@@ -331,6 +333,8 @@ enum XLSX {
         private var rowNumber = 0
         private var firstRow: Int?
         private var reference = ""
+        private var cellColumn = 0
+        private var nextColumn = 0
         private var type = ""
         private var value = ""
         private var inline = ""
@@ -345,11 +349,15 @@ enum XLSX {
             switch name.split(separator: ":").last {
             case "row":
                 rowNumber = Int(attributes["r"] ?? "") ?? rowNumber + 1
+                nextColumn = 0
                 lastRow = max(lastRow, rowNumber)
                 if firstRow == nil { firstRow = rowNumber }
             case "c":
                 inCell = true
                 reference = attributes["r"] ?? ""
+                // A cell may leave out its reference; it is then the one after the previous cell.
+                cellColumn = reference.isEmpty ? nextColumn : XLSX.column(of: reference)
+                nextColumn = cellColumn + 1
                 type = attributes["t"] ?? ""
                 value = ""
                 inline = ""
@@ -375,7 +383,7 @@ enum XLSX {
                 case "inlineStr": text = inline
                 default: text = value
                 }
-                let col = XLSX.column(of: reference)
+                let col = cellColumn
                 lastColumn = max(lastColumn, col)
                 if rowNumber == firstRow { header[col] = text }
                 else if !text.isEmpty { isbns[col, default: []].insert(XLSX.normalized(text)) }
@@ -436,10 +444,20 @@ enum ZipFile {
             self.stored = stored
         }
 
+        /// The entry's bytes, checked against the CRC the zip recorded, so a damaged file is
+        /// refused instead of read as a garbled sheet (and then written back that way).
         func contents() throws -> Data {
+            let data = try uncompressed()
+            guard CRC32.checksum(data) == crc else { throw XLSX.Failure.notWorkbook }
+            return data
+        }
+
+        private func uncompressed() throws -> Data {
             if method == 0 { return stored }
             guard method == 8 else { throw XLSX.Failure.notWorkbook }
             guard uncompressedSize > 0 else { return Data() }
+            // Nothing to inflate (a damaged entry): `baseAddress` below would be nil.
+            guard !stored.isEmpty else { throw XLSX.Failure.notWorkbook }
             // A damaged or hostile file can claim any size; no real sheet is this big.
             guard uncompressedSize < 300_000_000 else { throw XLSX.Failure.notWorkbook }
             var output = Data(count: Int(uncompressedSize))

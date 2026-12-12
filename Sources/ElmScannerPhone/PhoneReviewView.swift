@@ -16,6 +16,8 @@ struct PhoneReviewView: View {
     @State private var addFormat = ExportService.Format.xlsx
     @State private var message: String?
     @State private var mailAttachment: MailAttachment?
+    /// The books in the file being saved or mailed, taken when the file was made.
+    @State private var fileBookIDs: Set<UUID> = []
 
     var body: some View {
         List {
@@ -75,7 +77,7 @@ struct PhoneReviewView: View {
             MailComposer(attachment: attachment) { result in
                 if result == .sent {
                     message = String(localized: "Email sent.")
-                    session.markExported()
+                    session.markExported(fileBookIDs)
                     exported = true
                 }
             }
@@ -84,9 +86,10 @@ struct PhoneReviewView: View {
         .fileImporter(isPresented: $addingToFile, allowedContentTypes: [addFormat.contentType]) { result in
             switch result {
             case .success(let url):
+                let ids = session.foundIDs
                 let outcome = ExportService.append(session.foundBooks, toFileAt: url)
                 message = outcome.message
-                if outcome.succeeded { session.markExported(); exported = true }
+                if outcome.succeeded { session.markExported(ids); exported = true }
             case .failure(let error):
                 message = String(localized: "Couldn't add to the file: \(error.localizedDescription)")
             }
@@ -99,8 +102,8 @@ struct PhoneReviewView: View {
         ) { result in
             switch result {
             case .success:
-                message = String(localized: "Exported \(session.foundBooks.count) books.")
-                session.markExported()
+                message = String(localized: "Exported \(fileBookIDs.count) books.")
+                session.markExported(fileBookIDs)
                 exported = true
             case .failure(let error):
                 if (error as? CocoaError)?.code != .userCancelled { message = String(localized: "Couldn't export: \(error.localizedDescription)") }
@@ -173,6 +176,7 @@ struct PhoneReviewView: View {
     private func export(_ chosen: ExportService.Format) {
         do {
             exportDocument = ExportDocument(data: try ExportService.data(for: session.foundBooks, format: chosen))
+            fileBookIDs = session.foundIDs
             format = chosen
             exporting = true
         } catch {
@@ -194,6 +198,7 @@ struct PhoneReviewView: View {
                 mimeType: chosen.mimeType,
                 subject: String(localized: "ElmScanner export: \(String(localized: "\(count) books")), \(when)")
             )
+            fileBookIDs = session.foundIDs
         } catch {
             message = String(localized: "Couldn't export: \(error.localizedDescription)")
         }

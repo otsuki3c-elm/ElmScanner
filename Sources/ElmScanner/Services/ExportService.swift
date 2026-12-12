@@ -14,7 +14,8 @@ struct AppendResult {
     var skipped: Int
 }
 
-/// Writes scanned books as CSL JSON (Zotero ▸ File ▸ Import) or BibTeX.
+/// Writes scanned books in the formats Zotero and other reference managers import (CSL JSON,
+/// BibTeX, RIS and the others in `Format`), and as CSV and Excel files.
 enum ExportService {
     /// The formats Zotero can import, as listed in its documentation.
     enum Format: String, CaseIterable, Identifiable {
@@ -231,12 +232,25 @@ enum ExportService {
             .first { !["a", "an", "the", "of"].contains($0) && !$0.isEmpty } ?? ""
         let base = (family.isEmpty ? "unknown" : family) + (book.publicationYear.map(String.init) ?? "") + word
         var key = base
-        var suffix = UnicodeScalar("a").value
+        var count = 0
         while !usedKeys.insert(key).inserted {
-            key = base + String(UnicodeScalar(suffix)!)
-            suffix += 1
+            key = base + letters(count)
+            count += 1
         }
         return key
+    }
+
+    /// a, b, … z, then aa, ab, … az, ba, … : a cite-key suffix that stays letters however
+    /// many books share a key.
+    private static func letters(_ index: Int) -> String {
+        var n = index + 1
+        var result = ""
+        while n > 0 {
+            n -= 1
+            result = String(UnicodeScalar(UInt8(97 + n % 26))) + result
+            n /= 26
+        }
+        return result
     }
 
     private static func entry(for book: BookMetadata, usedKeys: inout Set<String>) -> String {
@@ -254,8 +268,6 @@ enum ExportService {
         return "@book{\(citeKey(for: book, usedKeys: &usedKeys)),\n\(body)\n}"
     }
 
-    /// Braces would unbalance the entry; the rest is left as-is (BibTeX
-    /// tools accept UTF-8, and {…} protects the case of the whole value).
     /// The author field: "Family, Given" joined with "and"; an organization goes in its own
     /// braces so it isn't split into names. Braces inside a name are escaped here, since
     /// the whole field is left alone afterwards.
@@ -267,6 +279,8 @@ enum ExportService {
         }.joined(separator: " and ")
     }
 
+    /// Braces would unbalance the entry; the rest is left as-is (BibTeX
+    /// tools accept UTF-8, and {…} protects the case of the whole value).
     static func escape(_ value: String) -> String {
         value.replacingOccurrences(of: "{", with: "(").replacingOccurrences(of: "}", with: ")")
     }
