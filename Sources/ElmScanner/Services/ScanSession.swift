@@ -103,9 +103,14 @@ final class ScanSession {
 
     func removeAll() { books.removeAll() }
 
+    /// The ids of the books in `foundBooks`, to note which ones went into an export.
+    var foundIDs: Set<UUID> { Set(books.filter { $0.metadata != nil }.map(\.id)) }
+
     /// Call after a successful export: those books won't come back at the next launch.
-    func markExported() {
-        exported.formUnion(books.filter { $0.metadata != nil }.map(\.id))
+    /// Pass the ids that went into the file (taken when it was made), so a book found while
+    /// the share sheet or mail was open isn't counted as exported. Without ids, every found book.
+    func markExported(_ ids: Set<UUID>? = nil) {
+        exported.formUnion(ids ?? foundIDs)
         save()
     }
 

@@ -14,7 +14,8 @@ struct LookupCacheEntry: Codable, Equatable {
     /// nil when the book wasn't found.
     var metadata: BookMetadata?
     var fetchedAt: Date
-    /// Which catalogue answered ("openlibrary" or "ndl"); nil for a not-found or an older entry.
+    /// Which catalogue answered ("openlibrary", "ndl", "dnb", "bnf" or "bne"); nil for a not-found
+    /// or an older entry.
     var source: String?
 }
 

@@ -131,11 +131,19 @@ struct MARCRecord {
     }
 
     /// True for the placeholders catalogues write when a place or publisher isn't known
-    /// ("[S.l.]", "[Erscheinungsort nicht ermittelbar]", "[s.n.]").
+    /// ("[S.l.]", "[Erscheinungsort nicht ermittelbar]", "[s.n.]"). The Latin abbreviations count
+    /// only when they are the whole value: a Spanish publisher such as "Ediciones Cátedra, S.L."
+    /// or "Grupo Anaya S.L.U." ends in the same letters and is a real name.
     static func isUnknown(_ text: String) -> Bool {
         let lower = text.lowercased()
-        return lower.contains("nicht ermittelbar") || lower.contains("s.l.") || lower.contains("s. l.")
-            || lower.contains("s.n.") || lower.contains("s. n.") || lower.contains("sine loco") || lower.contains("sine nomine")
+        if lower.contains("nicht ermittelbar") { return true }
+        let bare = lower
+            .filter { !" []()".contains($0) }
+            .trimmingCharacters(in: CharacterSet(charactersIn: ":;,/="))
+        let placeholders: Set<String> = [
+            "s.l.", "s.l", "s.n.", "s.n", "s.l.:s.n.", "s.l.s.n.", "sineloco", "sinenomine", "sineloco:sinenomine",
+        ]
+        return placeholders.contains(bare)
     }
 
     /// A place or publisher without the square brackets that mark it as supplied by the cataloguer.

@@ -1,7 +1,8 @@
 import Foundation
 
-/// Fills in a book's details from its ISBN using the Open Library API
-/// (free, no account or key). The app's only network access.
+/// Reads a book's details from Open Library's answer for its ISBN (free, no account or key),
+/// and the ISBN and User-Agent helpers every lookup uses. The other catalogues (NDL, DNB, BnF,
+/// BNE) are asked by `BookLookupService`.
 enum BookLookup {
     enum LookupError: LocalizedError {
         case invalidISBN

@@ -31,6 +31,23 @@ final class ElmScannerTests: XCTestCase {
         XCTAssertTrue(text.contains("@book{herbert2019dune,"))
         XCTAssertTrue(text.contains("@book{herbert2019dunea,"))
         XCTAssertTrue(text.contains("author = {Herbert, Frank}"))
+        // Past "z" the suffix carries on with letters: herbert2019duneaa, not a symbol.
+        let many = ExportService.bibtex(Array(repeating: dune, count: 28))
+        XCTAssertTrue(many.contains("@book{herbert2019dunez,"))
+        XCTAssertTrue(many.contains("@book{herbert2019duneaa,"))
+    }
+
+    func testDuplicateCheckMatchesISBN10AndISBN13() {
+        XCTAssertEqual(XLSX.normalized("0441172717"), "9780441172719")
+        XCTAssertEqual(XLSX.normalized("978-0-441-17271-9"), "9780441172719")
+        XCTAssertEqual(XLSX.normalized("12-34"), "1234", "not an ISBN: digits only, as before")
+    }
+
+    func testLineBreaksInAFieldDoNotBreakRIS() {
+        var book = dune
+        book.note = "First line\nsecond line"
+        let ris = ExportService.ris([book])
+        XCTAssertTrue(ris.contains("N1  - First line second line\r\n"))
     }
 
     func testCSL() throws {
@@ -58,6 +75,19 @@ final class ElmScannerTests: XCTestCase {
 
         session.removeAll()
         XCTAssertTrue(ScanSession(storeURL: url).books.isEmpty)
+    }
+
+    @MainActor
+    func testOnlyBooksInTheFileAreMarkedExported() throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: "ElmScannerTests-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let early = ScannedBook(isbn: dune.isbn, state: .found(dune))
+        let late = ScannedBook(isbn: "9780857073006", state: .found(dune))
+        ScanStore.save([early, late], to: url)
+        let session = ScanSession(storeURL: url)
+        // The file was made with only the first book; the second was found afterwards.
+        session.markExported([early.id])
+        XCTAssertEqual(ScanSession(storeURL: url).books.map(\.isbn), ["9780857073006"])
     }
 
     func testEveryFormatProducesWellFormedOutput() throws {

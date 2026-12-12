@@ -178,9 +178,12 @@ final class NationalLibraryTests: XCTestCase {
     }
 
     func testUnknownPlaceAndPublisherPlaceholdersAreDropped() {
-        for text in ["[S.l.]", "[s.n.]", "[Erscheinungsort nicht ermittelbar]", "[Verlag nicht ermittelbar]"] {
+        for text in ["[S.l.]", "[s.n.]", "[S. l.] :", "[Erscheinungsort nicht ermittelbar]", "[Verlag nicht ermittelbar]"] {
             XCTAssertNil(MARCRecord.unbracketed(text), text)
         }
+        // Spanish company names end in the same letters and are kept.
+        XCTAssertEqual(MARCRecord.unbracketed("Grupo Anaya S.L.U."), "Grupo Anaya S.L.U.")
+        XCTAssertEqual(MARCRecord.unbracketed("Ediciones Cátedra, S.L."), "Ediciones Cátedra, S.L.")
         XCTAssertEqual(MARCRecord.unbracketed("[Paris] :"), "Paris")
         XCTAssertEqual(MARCRecord.clean("Titel /"), "Titel")
         XCTAssertEqual(MARCRecord.clean("Der Titel ="), "Der Titel")
