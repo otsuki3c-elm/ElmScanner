@@ -78,6 +78,9 @@ struct ReviewView: View {
             .padding(10)
         }
         .onChange(of: message) { if let message { Announcer.post(message) } }
+        // A removed book must not stay selected: the buttons would still say "Selected" and the
+        // export would cover nothing.
+        .onChange(of: session.books.count) { selection.formIntersection(Set(session.books.map(\.id))) }
         .onAppear { if DemoMode.opensEditor { editing = session.books.first?.id } }
         .confirmationDialog("Remove the \(justExported.count) exported books from the list?", isPresented: $askingToClear, titleVisibility: .visible) {
             Button("Remove", role: .destructive) {

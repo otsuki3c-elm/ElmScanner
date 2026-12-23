@@ -163,8 +163,13 @@ final class BarcodeCamera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
         guard let input = try? AVCaptureDeviceInput(device: device) else { return false }
         session.beginConfiguration()
         defer { session.commitConfiguration() }
-        session.inputs.forEach { session.removeInput($0) }
-        guard session.canAddInput(input) else { return false }
+        let previous = session.inputs
+        previous.forEach { session.removeInput($0) }
+        guard session.canAddInput(input) else {
+            // Keep the camera that was working rather than leaving the session with none.
+            previous.forEach { if session.canAddInput($0) { session.addInput($0) } }
+            return false
+        }
         session.addInput(input)
         currentPosition = device.position
         applyRotation()

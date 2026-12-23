@@ -135,7 +135,8 @@ struct BookEditForm: View {
             place: trimmed(place),
             publicationYear: Int(year.trimmingCharacters(in: .whitespaces)),
             numberOfPages: trimmed(pages),
-            isbn: isbn,
+            // Always the ISBN-13, as a looked-up book has, even if the book was typed as an ISBN-10.
+            isbn: ISBN.canonical13(isbn) ?? isbn,
             url: trimmed(url),
             tags: tags.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty },
             note: trimmed(note)

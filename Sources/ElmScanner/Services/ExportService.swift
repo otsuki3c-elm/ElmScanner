@@ -165,7 +165,8 @@ enum ExportService {
                 let appended = location.pathExtension.lowercased() == "csv"
                     ? try CSVFile.append(books, to: contents)
                     : try XLSX.append(books, to: contents)
-                if appended.added > 0 { try appended.data.write(to: location) }
+                // Atomic, so a failure part-way (disk full, iCloud) leaves the user's file as it was.
+                if appended.added > 0 { try appended.data.write(to: location, options: .atomic) }
                 return appended
             }
         }
@@ -231,10 +232,11 @@ enum ExportService {
             .first { !["a", "an", "the", "of"].contains($0) && !$0.isEmpty } ?? ""
         let base = (family.isEmpty ? "unknown" : family) + (book.publicationYear.map(String.init) ?? "") + word
         var key = base
-        var suffix = UnicodeScalar("a").value
+        var count = 0
         while !usedKeys.insert(key).inserted {
-            key = base + String(UnicodeScalar(suffix)!)
-            suffix += 1
+            // a…z, then 27, 28…: never a character BibTeX can't take in a key.
+            key = base + (count < 26 ? String(UnicodeScalar(UInt8(97 + count))) : String(count + 1))
+            count += 1
         }
         return key
     }
